@@ -2,9 +2,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Award, CalendarCheck, CalendarClock, FileText, Hourglass, Upload, Megaphone, MessageSquarePlus, Pencil, Plus, Sparkles, Users, Landmark } from 'lucide-react'
-import { AUDIENCES, GOVS, PERMIT, SETTINGS, SLOTS, TOPICS, TYPES, WEEKDAYS, WINDOW_DAYS } from '../../data/config.js'
+import { AUDIENCES, GOVS, IMAM_HOURS, PERMIT, SETTINGS, SLOTS, TOPICS, TYPES, WEEKDAYS, WINDOW_DAYS } from '../../data/config.js'
 import { addDays, ago, count, fmtShort, today, W } from '../../lib/dates.js'
-import { byId, coverageLevel, hoursFor, matchPreachers, monthly, mosqueStats, ranking, statusOf, suggestTitles, summary, typeMix } from '../../lib/logic.js'
+import { allHours, byId, coverageLevel, hoursFor, imamHoursFor, matchPreachers, monthly, mosqueStats, ranking, statusOf, suggestTitles, summary, typeMix } from '../../lib/logic.js'
 import { useStore } from '../../lib/store.jsx'
 import { usePortal } from '../../components/Shell.jsx'
 import { ActivityTable, bySoonest, Log, OppCard, Schedule } from '../../components/activities.jsx'
@@ -27,7 +27,7 @@ export function Dashboard() {
           <Stat icon={Megaphone} label="الفرص المتاحة" value={k.available} note="بانتظار داعية" />
           <Stat icon={Hourglass} label="طلبات معلقة" value={k.pending} note={`و${count(k.newNeeds, ['احتياج جديد', 'احتياجان جديدان', 'احتياجات جديدة', 'احتياجًا جديدًا'])}`} />
           <Stat icon={CalendarCheck} label="المناشط المنفذة" value={k.done} note={`آخر ${WINDOW_DAYS} يومًا`} />
-          <Stat icon={Award} label="الساعات التطوعية" value={k.hours.recent} note={`${k.hours.expected} متوقعة`} />
+          <Stat icon={Award} label="الساعات التطوعية" value={k.hours.recent} note={`للدعاة والأئمة، و${k.hours.expected} متوقعة`} />
         </div>
       </div>
       <div className="cols-2-1">
@@ -162,19 +162,24 @@ export function ScheduleAll() {
 
 /* ---------- الساعات ---------- */
 export function Hours() {
-  const { s } = useStore(), h = hoursFor(s), rows = s.preachers.map((p) => ({ p, h: hoursFor(s, p.id) })), max = Math.max(1, ...rows.map((r) => r.h.earned + r.h.expected))
-  const [pid, setPid] = useState(''), log = s.activities.filter((a) => ['done', 'approved'].includes(a.status) && (!pid || a.preacherId === pid)).sort(bySoonest).reverse()
+  const { s } = useStore(), h = allHours(s), [who, setWho] = useState('preachers')
+  const rows = who === 'preachers' ? s.preachers.map((p) => ({ id: p.id, name: p.name, h: hoursFor(s, p.id) })) : s.mosques.map((m) => ({ id: m.id, name: m.imam, sub: m.name, h: imamHoursFor(s, m.id) }))
+  const max = Math.max(1, ...rows.map((r) => r.h.earned + r.h.expected))
+  const [id, setId] = useState(''), key = who === 'preachers' ? 'preacherId' : 'mosqueId'
+  const log = s.activities.filter((a) => ['done', 'approved'].includes(a.status) && (!id || a[key] === id)).sort(bySoonest).reverse()
+  const pickWho = (v) => { setWho(v); setId('') }
   return (
-    <Page title="الساعات التطوعية" desc="الكلمة ساعة، والدرس والمحاضرة ساعتان، واليوم العلمي أربع ساعات.">
-      <div className="stats three"><Stat icon={Award} label="إجمالي الساعات" value={h.earned + h.expected} note="مستحقة ومتوقعة" /><Stat icon={CalendarCheck} label="ساعات مستحقة" value={h.earned} note="بعد تأكيد الإمام" /><Stat icon={Hourglass} label="ساعات متوقعة" value={h.expected} note="بعد اعتماد التنسيق" /></div>
-      <Card title="ساعات الدعاة"><ul className="hours">{rows.map((r) => <li key={r.p.id}><span>{r.p.name}</span><span className="hbar"><i style={{ width: `${(r.h.earned / max) * 100}%` }} /><i className="exp" style={{ width: `${(r.h.expected / max) * 100}%` }} /></span><b>{r.h.earned}{r.h.expected > 0 && <small> و{r.h.expected} متوقعة</small>}</b></li>)}</ul><p className="legend"><i />مستحقة<i className="exp" />متوقعة</p></Card>
-      <Card title="سجل الساعات" action={<Select value={pid} onChange={setPid} options={Object.fromEntries(s.preachers.map((p) => [p.id, p.name]))} all="كل الدعاة" aria-label="الداعية" />}><HoursLog items={log} /></Card>
+    <Page title="الساعات التطوعية" desc={`تُحتسب للداعية والإمام معًا بعد تأكيد التنفيذ، حافزًا للطرفين. للداعية: الكلمة ساعة، والدرس والمحاضرة ساعتان، واليوم العلمي أربع ساعات. وللإمام ${count(IMAM_HOURS, W.hour)} عن كل منشط مؤكد في مسجده (الإعلان والاستضافة والتأكيد).`}>
+      <div className="stats three"><Stat icon={Award} label="إجمالي الساعات" value={h.earned + h.expected} note="للدعاة والأئمة، مستحقة ومتوقعة" /><Stat icon={CalendarCheck} label="ساعات مستحقة" value={h.earned} note={`${h.preachers.earned} للدعاة و${h.imams.earned} للأئمة`} /><Stat icon={Hourglass} label="ساعات متوقعة" value={h.expected} note="بعد اعتماد التنسيق" /></div>
+      <Card title={who === 'preachers' ? 'ساعات الدعاة' : 'ساعات الأئمة'} action={<Select value={who} onChange={pickWho} options={{ preachers: 'الدعاة', imams: 'الأئمة' }} aria-label="الفئة" />}><ul className="hours">{rows.map((r) => <li key={r.id}><span>{r.name}{r.sub && <small> ({r.sub})</small>}</span><span className="hbar"><i style={{ width: `${(r.h.earned / max) * 100}%` }} /><i className="exp" style={{ width: `${(r.h.expected / max) * 100}%` }} /></span><b>{r.h.earned}{r.h.expected > 0 && <small> و{r.h.expected} متوقعة</small>}</b></li>)}</ul><p className="legend"><i />مستحقة<i className="exp" />متوقعة</p></Card>
+      <Card title="سجل الساعات" action={<Select value={id} onChange={setId} options={Object.fromEntries(rows.map((r) => [r.id, r.sub ? `${r.name} (${r.sub})` : r.name]))} all={who === 'preachers' ? 'كل الدعاة' : 'كل الأئمة'} aria-label={who === 'preachers' ? 'الداعية' : 'الإمام'} />}><HoursLog items={log} /></Card>
     </Page>
   )
 }
-export function HoursLog({ items }) {
+/** سجل الساعات. mode: all (الجمعية) أو preacher أو imam */
+export function HoursLog({ items, mode = 'all' }) {
   const { s } = useStore(), [n, setN] = useState(10)
   if (!items.length) return <Empty title="لا ساعات مسجلة بعد" />
-  return <><table className="stack"><thead><tr><th>المنشط</th><th>الداعية</th><th>التاريخ</th><th>الساعات</th><th>الاستحقاق</th></tr></thead><tbody>{items.slice(0, n).map((a) => <tr key={a.id}><td data-l="المنشط">{a.title}<small>{byId(s.mosques, a.mosqueId).name}</small></td><td data-l="الداعية">{byId(s.preachers, a.preacherId).name}</td><td data-l="التاريخ">{fmtShort(a.day)}</td><td data-l="الساعات"><b>{TYPES[a.type].hours}</b></td><td data-l="الاستحقاق">{a.status === 'done' ? <Tag tone="solid">مستحقة</Tag> : <Tag tone="amber">متوقعة</Tag>}</td></tr>)}</tbody></table>{items.length > n && <button className="btn ghost more" onClick={() => setN(n + 20)}>عرض المزيد</button>}</>
+  return <><table className="stack"><thead><tr><th>المنشط</th><th>الداعية</th><th>التاريخ</th>{mode !== 'imam' && <th>{mode === 'all' ? 'ساعات الداعية' : 'الساعات'}</th>}{mode !== 'preacher' && <th>{mode === 'all' ? 'ساعات الإمام' : 'ساعاتك'}</th>}<th>الاستحقاق</th></tr></thead><tbody>{items.slice(0, n).map((a) => <tr key={a.id}><td data-l="المنشط">{a.title}<small>{byId(s.mosques, a.mosqueId).name}</small></td><td data-l="الداعية">{byId(s.preachers, a.preacherId).name}</td><td data-l="التاريخ">{fmtShort(a.day)}</td>{mode !== 'imam' && <td data-l={mode === 'all' ? 'ساعات الداعية' : 'الساعات'}><b>{TYPES[a.type].hours}</b></td>}{mode !== 'preacher' && <td data-l={mode === 'all' ? 'ساعات الإمام' : 'ساعاتك'}><b>{IMAM_HOURS}</b></td>}<td data-l="الاستحقاق">{a.status === 'done' ? <Tag tone="solid">مستحقة</Tag> : <Tag tone="amber">متوقعة</Tag>}</td></tr>)}</tbody></table>{items.length > n && <button className="btn ghost more" onClick={() => setN(n + 20)}>عرض المزيد</button>}</>
 }
 

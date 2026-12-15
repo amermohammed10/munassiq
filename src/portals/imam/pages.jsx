@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarCheck, CalendarClock, Camera, MessageSquarePlus, Send, Target } from 'lucide-react'
-import { AUDIENCES, GOVS, SLOTS, TOPICS, TYPES, WINDOW_DAYS } from '../../data/config.js'
+import { Award, CalendarCheck, CalendarClock, Camera, Hourglass, MessageSquarePlus, Send, Target } from 'lucide-react'
+import { AUDIENCES, GOVS, IMAM_HOURS, SLOTS, TOPICS, TYPES, WINDOW_DAYS } from '../../data/config.js'
 import { ago, count, fmtLong, W } from '../../lib/dates.js'
-import { byId, coverageLevel, mosqueStats, statusOf } from '../../lib/logic.js'
+import { byId, coverageLevel, imamHoursFor, mosqueStats, statusOf } from '../../lib/logic.js'
 import { useStore } from '../../lib/store.jsx'
 import { usePortal } from '../../components/Shell.jsx'
 import { ActivityTable, bySoonest, dayBadge, Log, Schedule } from '../../components/activities.jsx'
 import { Ring } from '../../components/charts.jsx'
-import { Card, Empty, Field, Page, Select, Stat, Status, Tag } from '../../components/ui.jsx'
+import { Card, Empty, Field, Mark, Page, Select, Stat, Status, Tag } from '../../components/ui.jsx'
+import { HoursLog } from '../association/pages.jsx'
 
 const own = (s, m) => s.activities.filter((a) => a.mosqueId === m.id)
 
@@ -49,9 +50,21 @@ export function ImamSchedule() {
 export function Docs() {
   const { s } = useStore(), { me } = usePortal(), acts = own(s, me).sort(bySoonest).reverse(), todo = acts.filter((a) => ['approved', 'awaiting_doc'].includes(statusOf(a))).reverse(), done = acts.filter((a) => a.status === 'done')
   return (
-    <Page title="تأكيد التنفيذ" desc="بعد كل منشط افتحه واضغط «تأكيد»، فتُحتسب ساعات الداعية مباشرة.">
+    <Page title="تأكيد التنفيذ" desc="بعد كل منشط افتحه واضغط «تأكيد»، فتُحتسب ساعات الداعية وساعاتك مباشرة.">
       <Card title="بانتظار تأكيدك"><ActivityTable items={todo} hide={['mosque']} empty="لا مناشط بانتظار التأكيد" /></Card>
       <Card title={`السجل: ${count(done.length, W.activity)}`}><ActivityTable items={done} hide={['mosque']} empty="لم يُنفذ أي منشط في مسجدك بعد" /></Card>
+    </Page>
+  )
+}
+
+export function ImamHours() {
+  const { s } = useStore(), { me } = usePortal(), h = imamHoursFor(s, me.id), acts = own(s, me).sort(bySoonest).reverse(), done = acts.filter((a) => a.status === 'done')
+  const preachers = new Set(done.map((a) => a.preacherId)).size
+  return (
+    <Page title="ساعاتي التطوعية" desc={`يُحتسب لك ${count(IMAM_HOURS, W.hour)} عن كل منشط تؤكد تنفيذه في مسجدك: الإعلان لجماعتك، واستضافة المنشط، وتأكيده.`}>
+      <div className="stats three"><Stat icon={Award} label="ساعات مستحقة" value={h.earned} /><Stat icon={Hourglass} label="ساعات متوقعة" value={h.expected} note="مناشط معتمدة قادمة" /><Stat icon={CalendarCheck} label="دعاة استضفتهم" value={preachers} /></div>
+      <Card title="شهادتك"><div className="cert"><Mark size={56} /><small>شهادة شكر افتراضية</small><b>{me.imam}</b><p>إمام {me.name}، أكد تنفيذ {count(done.length, W.activity)} في مسجده، وساعاته التطوعية: {h.earned}.</p><em>نموذج للعرض، غير صادرة عن جهة رسمية</em></div></Card>
+      <Card title="سجل الساعات"><HoursLog mode="imam" items={acts.filter((a) => ['done', 'approved'].includes(a.status))} /></Card>
     </Page>
   )
 }

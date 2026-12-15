@@ -61,7 +61,7 @@ export function Record() {
       <div className="stats three"><Stat icon={Award} label="ساعات مستحقة" value={h.earned} /><Stat icon={Hourglass} label="ساعات متوقعة" value={h.expected} /><Stat icon={CalendarCheck} label="مساجد طرفية وقرى خدمتها" value={villages} /></div>
       <div className="cols-2"><Card title="شهادتك"><div className="cert"><Mark size={56} /><small>شهادة شكر افتراضية</small><b>{me.name}</b><p>قدّم {count(done.length, W.activity)} بمجموع {count(h.earned, W.hour)} تطوعية{level ? `، وتجاوز ${level} ساعة` : ''}.</p><em>نموذج للعرض، غير صادرة عن جهة رسمية</em></div></Card>
         <Card title="إنجازاتك"><ul className="ach">{[[`أتممت ${level || 10} ساعات فأكثر`, h.earned >= 10], ['خدمت مسجدًا في قرية أو حي طرفي', villages > 0], ['نفذت 5 مناشط معتمدة', done.length >= 5], ['قدمت نوعين من المناشط أو أكثر', new Set(done.map((a) => a.type)).size > 1]].map(([t, ok]) => <li key={t} className={ok ? 'ok' : ''}><Award size={18} />{t}</li>)}</ul></Card></div>
-      <Card title="سجل الساعات"><HoursLog items={mine.filter((a) => ['done', 'approved'].includes(a.status))} /></Card>
+      <Card title="سجل الساعات"><HoursLog mode="preacher" items={mine.filter((a) => ['done', 'approved'].includes(a.status))} /></Card>
       <Card title="المناشط المنفذة"><ActivityTable items={done} hide={['preacher']} /></Card>
     </Page>
   )

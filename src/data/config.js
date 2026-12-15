@@ -8,6 +8,9 @@ export const TYPES = {
   yawm: { label: 'يوم علمي', hours: 4, color: '#A33E63' },
 }
 
+// ساعات الإمام عن كل منشط مؤكد: الإعلان لجماعته واستضافة المنشط وتأكيد تنفيذه
+export const IMAM_HOURS = 1
+
 export const TOPICS = {
   aqeedah: 'العقيدة والتوحيد',
   fiqh: 'الفقه وأحكام العبادات',

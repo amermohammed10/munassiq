@@ -1,7 +1,7 @@
 // نافذة المنشط: تعرض حالته وتفاصيله، وتتغير أزرارها حسب الدور
 import { useRef, useState } from 'react'
 import { Check, CheckCheck, Copy, ImagePlus, Send, ShieldAlert, ShieldCheck } from 'lucide-react'
-import { AUDIENCES, GOVS, SLOTS, STATUS, TOPICS, TYPES } from '../data/config.js'
+import { AUDIENCES, GOVS, IMAM_HOURS, SLOTS, STATUS, TOPICS, TYPES } from '../data/config.js'
 import { fmtLong, count, W } from '../lib/dates.js'
 import { byId, hasConflict, matchPreachers, statusOf } from '../lib/logic.js'
 import { useStore } from '../lib/store.jsx'
@@ -37,7 +37,7 @@ function Body({ a, role, st, onClose }) {
   const status = statusOf(a), m = byId(s.mosques, a.mosqueId), p = a.preacherId && byId(s.preachers, a.preacherId), at = STEP[status] ?? -1
   const facts = [
     ['المسجد', `${m.name}، ${GOVS[m.gov].label}`], ['الإمام', m.imam], ['الداعية', p?.name || 'لم يُحدد بعد'], ['النوع', TYPES[a.type].label], ['الموضوع', TOPICS[a.topic]],
-    ['الجمهور', AUDIENCES[a.audience]], ['الموعد', `${fmtLong(a.day)}، ${SLOTS[a.slot].label}`], ['الساعات التطوعية', `${count(TYPES[a.type].hours, W.hour)}${status === 'done' ? ' مستحقة' : ' متوقعة'}`],
+    ['الجمهور', AUDIENCES[a.audience]], ['الموعد', `${fmtLong(a.day)}، ${SLOTS[a.slot].label}`], ['الساعات التطوعية', `${count(TYPES[a.type].hours, W.hour)} للداعية و${count(IMAM_HOURS, W.hour)} للإمام${status === 'done' ? '، مستحقة' : '، متوقعة'}`],
   ]
   return (
     <>
@@ -95,7 +95,7 @@ function Imam({ a, p, m, status, st, toast }) {
   const none = d.outcome === 'none'
   const send = () => {
     if (!none && !(+d.attendance > 0)) return setErr('اكتب عدد الحضور التقريبي')
-    st.document(a.id, { ...d, attendance: none ? 0 : +d.attendance }); toast(none ? 'سُجل أن المنشط لم يُنفذ' : 'شكرًا لك. احتُسب التنفيذ وساعات الداعية')
+    st.document(a.id, { ...d, attendance: none ? 0 : +d.attendance }); toast(none ? 'سُجل أن المنشط لم يُنفذ' : 'شكرًا لك. احتُسب التنفيذ وساعاتك وساعات الداعية')
   }
   return (
     <div className="act">

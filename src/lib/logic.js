@@ -1,5 +1,5 @@
 // حسابات التغطية والساعات، وقواعد المستشار الذكي (محاكاة بقواعد ثابتة، بلا اتصال بأي نموذج)
-import { GOVS, SETTINGS, SLOTS, TOPICS, TYPES, WINDOW_DAYS } from '../data/config.js'
+import { GOVS, IMAM_HOURS, SETTINGS, SLOTS, TOPICS, TYPES, WINDOW_DAYS } from '../data/config.js'
 import { TITLES } from '../data/titles.js'
 import { addDays, count, diffDays, fmtMonth, fromDay, today, toDay, W, weekday } from './dates.js'
 
@@ -35,6 +35,19 @@ export function hoursFor(s, pid) {
   return { earned: sum(earned), recent: sum(earned.filter(inWindow)), expected: sum(mine.filter((a) => a.status === 'approved')) }
 }
 
+/** ساعات الإمام: ساعة عن كل منشط مؤكد في مسجده (حافز للإعلان والاستضافة والتأكيد) */
+export function imamHoursFor(s, mid) {
+  const mine = s.activities.filter((a) => !mid || a.mosqueId === mid)
+  const earned = mine.filter((a) => a.status === 'done')
+  return { earned: earned.length * IMAM_HOURS, recent: earned.filter(inWindow).length * IMAM_HOURS, expected: mine.filter((a) => a.status === 'approved').length * IMAM_HOURS }
+}
+
+/** مجموع ساعات الدعاة والأئمة معًا */
+export function allHours(s) {
+  const p = hoursFor(s), i = imamHoursFor(s)
+  return { earned: p.earned + i.earned, recent: p.recent + i.recent, expected: p.expected + i.expected, preachers: p, imams: i }
+}
+
 export function summary(s) {
   const rows = s.mosques.map((m) => ({ m, st: mosqueStats(s, m) }))
   const c = (k) => s.activities.filter((a) => statusOf(a) === k).length
@@ -42,7 +55,7 @@ export function summary(s) {
   return {
     rows, reached, mosques: rows.length, coverage: pct(reached, rows.length), onTarget: rows.filter((r) => r.st.pct >= 100).length,
     preachers: s.preachers.length, available: c('available'), pending: c('pending'), toDocument: c('awaiting_doc'),
-    done: s.activities.filter(inWindow).length, hours: hoursFor(s), newNeeds: s.needs.filter((x) => x.status === 'new').length,
+    done: s.activities.filter(inWindow).length, hours: allHours(s), newNeeds: s.needs.filter((x) => x.status === 'new').length,
   }
 }
 
@@ -151,7 +164,7 @@ export function buildReport(s) {
   if (badPermit.length) rec.push(`متابعة تجديد تصريح: ${badPermit.map((p) => p.name).join('، ')}.`)
   return {
     from: addDays(today(), -WINDOW_DAYS + 1), to: today(), k, least: rank.slice(0, 5), challenges: ch, recommendations: rec,
-    text: `نُفذ خلال الفترة ${count(k.done, W.activity)} في ${count(k.reached, W.mosque)} من أصل ${k.mosques}، فبلغت نسبة المساجد المخدومة ${k.coverage}%. وعدد المساجد التي بلغت مستهدفها الشهري ${k.onTarget}، وقدم الدعاة ${count(k.hours.recent, W.hour)} تطوعية معتمدة.`,
+    text: `نُفذ خلال الفترة ${count(k.done, W.activity)} في ${count(k.reached, W.mosque)} من أصل ${k.mosques}، فبلغت نسبة المساجد المخدومة ${k.coverage}%. وعدد المساجد التي بلغت مستهدفها الشهري ${k.onTarget}، وقدم الدعاة ${count(k.hours.preachers.recent, W.hour)} تطوعية معتمدة، واحتُسب للأئمة ${count(k.hours.imams.recent, W.hour)}.`,
   }
 }
 

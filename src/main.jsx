@@ -27,7 +27,7 @@ const PORTALS = {
     ['', 'لوحتي', LayoutDashboard, null, pick(P, 'Dashboard')], ['opportunities', 'الفرص واقتراح منشط', Megaphone, null, pick(P, 'Opportunities')], ['requests', 'طلباتي', Inbox, null, pick(P, 'Requests')], ['schedule', 'جدولي', CalendarDays, null, pick(P, 'MySchedule')], ['record', 'سجلي وساعاتي', Award, null, pick(P, 'Record')],
   ],
   imam: [
-    ['', 'لوحة المسجد', LayoutDashboard, null, pick(I, 'Dashboard')], ['needs', 'احتياج المسجد', MessageSquarePlus, null, pick(I, 'Needs')], ['schedule', 'جدول المسجد', CalendarDays, null, pick(I, 'ImamSchedule')], ['docs', 'تأكيد التنفيذ', Camera, 'docs', pick(I, 'Docs')],
+    ['', 'لوحة المسجد', LayoutDashboard, null, pick(I, 'Dashboard')], ['needs', 'احتياج المسجد', MessageSquarePlus, null, pick(I, 'Needs')], ['schedule', 'جدول المسجد', CalendarDays, null, pick(I, 'ImamSchedule')], ['docs', 'تأكيد التنفيذ', Camera, 'docs', pick(I, 'Docs')], ['hours', 'ساعاتي التطوعية', Award, null, pick(I, 'ImamHours')],
   ],
 }
 const Scroll = () => { const { pathname } = useLocation(); useEffect(() => { scrollTo(0, 0) }, [pathname]); return null }
