@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-single
+.claude
+*.docx
+*.pptx
+*.pdf
+*.html
+!index.html
+نص-الموشن-جرافيك.md
