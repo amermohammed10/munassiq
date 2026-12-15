@@ -21,7 +21,7 @@ export const ENTRIES = [
 ]
 const PROBLEMS = [
   [PhoneOff, 'الإمام لا يعرف من يتواصل معه', 'يريد كلمة أو درسًا لجماعته، ولا يعرف أي داعية متاح ومصرح له.'],
-  [CalendarX2, 'الداعية لا يعرف أين يُحتاج', 'مستعد للمشاركة، لكن الفرص لا تصله منظمة.'],
+  [CalendarX2, 'الداعية لا يعرف أي مسجد يحتاجه', 'مستعد للمشاركة، لكن الفرص لا تصله منظمة، ولا يجد تذكيرًا ولا حافزًا، فيقل تفاعل بعض الدعاة.'],
   [Shuffle, 'المناشط تتكرر وتغيب', 'تتجمع في مساجد بعينها، وتغيب عن مساجد الأحياء الطرفية والقرى.'],
 ]
 
@@ -64,7 +64,7 @@ export default function Landing() {
         <div className="now-next"><div><h3>منفذ في هذا النموذج</h3><ul>{BUILT.map((x) => <li key={x}><Check size={17} />{x}</li>)}</ul></div><div className="next-col"><h3>مقترح للتطوير</h3><ul>{PLANNED.map((x) => <li key={x}><i />{x}</li>)}</ul></div></div>
       </div></section>
 
-      <footer className="land-foot"><div className="wrap"><div><Brand size={40} /><p>نموذج أولي قُدّم إلى هكثون الابتكار الدعوي. جميع بيانات المنصة افتراضية.</p></div><figure><img src={logo} alt="شعار جمعية هداة الدعوية" width="150" height="120" loading="lazy" /><figcaption>جهة التطبيق الأول المقترحة</figcaption></figure></div></footer>
+      <footer className="land-foot"><div className="wrap"><div><Brand size={40} /><p>نموذج أولي قُدّم إلى هكثون الابتكار الدعوي. جميع بيانات المنصة افتراضية.</p></div><figure><img src={logo} alt="شعار جمعية هداة الدعوية" width="150" height="120" loading="lazy" /><figcaption>من الجمعيات المنفذة، وبالتنسيق مع الجمعيات الدعوية في عسير</figcaption></figure></div></footer>
     </div>
   )
 }
