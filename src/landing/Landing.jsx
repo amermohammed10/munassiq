@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, BookOpen, Building2, CalendarX2, Check, Mic, MonitorPlay, MoonStar, PhoneOff, ShieldCheck, Sparkles, Shuffle } from 'lucide-react'
-import logo from '../assets/hodah-logo.png'
 import '../styles/landing.css'
 import { BUILT, PHASES, PLANNED } from '../data/roadmap.js'
 import { Brand } from '../components/ui.jsx'
@@ -64,7 +63,7 @@ export default function Landing() {
         <div className="now-next"><div><h3>منفذ في هذا النموذج</h3><ul>{BUILT.map((x) => <li key={x}><Check size={17} />{x}</li>)}</ul></div><div className="next-col"><h3>مقترح للتطوير</h3><ul>{PLANNED.map((x) => <li key={x}><i />{x}</li>)}</ul></div></div>
       </div></section>
 
-      <footer className="land-foot"><div className="wrap"><div><Brand size={40} /><p>نموذج أولي قُدّم إلى هكثون الابتكار الدعوي. جميع بيانات المنصة افتراضية.</p></div><figure><img src={logo} alt="شعار جمعية هداة الدعوية" width="150" height="120" loading="lazy" /><figcaption>من الجمعيات المنفذة، وبالتنسيق مع الجمعيات الدعوية في عسير</figcaption></figure></div></footer>
+      <footer className="land-foot"><div className="wrap"><div><Brand size={40} /><p>نموذج أولي قُدّم إلى هكثون الابتكار الدعوي. جميع بيانات المنصة افتراضية.</p></div></div></footer>
     </div>
   )
 }

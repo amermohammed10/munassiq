@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Expand, Play, X } from 'lucide-react'
-import logo from '../assets/hodah-logo.png'
 import '../styles/landing.css'
 import '../styles/present.css'
 import { BUILT, PLANNED } from '../data/roadmap.js'
@@ -24,7 +23,7 @@ const SLIDES = [
   ['mist', () => <div className="sl"><h2>أربع خطوات تجمع ثلاثة أطراف</h2><ol className="sl-flow">{CYCLE.map(([I, w, t, d], i) => <li key={t} style={{ '--i': i }}><span className="arch"><I size={34} strokeWidth={1.6} /></span><b>{w}: {t}</b><p>{d}</p></li>)}</ol></div>],
   ['deep', () => <div className="sl"><h2>المستشار الذكي يقترح، والقرار للجمعية</h2><div className="sl-ai">{AI.map(([t, l]) => <div key={t}><h3>{t}</h3><ul>{l.map((x) => <li key={x}>{x}</li>)}</ul></div>)}</div></div>],
   ['white', () => <div className="sl"><h2>قابل للتنفيذ خلال ستة أشهر</h2><Phases /><div className="now-next"><div><h3>منفذ في النموذج</h3><ul>{BUILT.slice(0, 4).map((x) => <li key={x}><i className="ok" />{x}</li>)}</ul></div><div className="next-col"><h3>مقترح للتطوير</h3><ul>{PLANNED.slice(0, 4).map((x) => <li key={x}><i />{x}</li>)}</ul></div></div></div>],
-  ['mist', () => <div className="sl kpi-sl"><h2>كيف نعرف أننا نجحنا؟</h2><p className="kpi-name">نسبة المساجد التي وصلها منشط معتمد واحد على الأقل كل 30 يومًا</p><dl><div><dt>القياس</dt><dd>المساجد المخدومة من إجمالي المساجد المسجلة</dd></div><div><dt>المصدر</dt><dd>تأكيد الإمام لتنفيذ المنشط</dd></div><div><dt>الاستمرار (مقترح)</dt><dd>تشغّله الجمعية بمنسق واحد، ويتوسع منطقة بعد أخرى</dd></div></dl><figure><img src={logo} alt="شعار جمعية هداة الدعوية" /><figcaption>من الجمعيات المنفذة، وبالتنسيق مع الجمعيات الدعوية في عسير</figcaption></figure></div>],
+  ['mist', () => <div className="sl kpi-sl"><h2>كيف نعرف أننا نجحنا؟</h2><p className="kpi-name">نسبة المساجد التي وصلها منشط معتمد واحد على الأقل كل 30 يومًا</p><dl><div><dt>القياس</dt><dd>المساجد المخدومة من إجمالي المساجد المسجلة</dd></div><div><dt>المصدر</dt><dd>تأكيد الإمام لتنفيذ المنشط</dd></div><div><dt>الاستمرار (مقترح)</dt><dd>تشغّله الجمعية بمنسق واحد، ويتوسع منطقة بعد أخرى</dd></div></dl></div>],
   ['dark', () => <><Scene on /><div className="sl-title"><h1>نرى ذلك الآن في المنصة</h1><Link className="btn copper big" to="/association" onClick={() => sessionStorage.setItem('guide', '1')}><Play size={22} />بدء العرض الحي</Link></div></>],
 ]
 
