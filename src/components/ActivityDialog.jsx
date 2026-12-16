@@ -95,7 +95,7 @@ function Imam({ a, p, m, status, st, toast }) {
   const none = d.outcome === 'none'
   const send = () => {
     if (!none && !(+d.attendance > 0)) return setErr('اكتب عدد الحضور التقريبي')
-    st.document(a.id, { ...d, attendance: none ? 0 : +d.attendance }); toast(none ? 'سُجل أن المنشط لم يُنفذ' : 'شكرًا لك. احتُسب التنفيذ وساعاتك وساعات الداعية')
+    st.document(a.id, { ...d, attendance: none ? 0 : +d.attendance }); toast(none ? 'سُجل أن المنشط لم يُنفذ' : 'شكرًا لك. احتُسب التنفيذ والساعات، وقيّم المنشط من «قياس الرضا»')
   }
   return (
     <div className="act">

@@ -10,6 +10,7 @@ import { ActivityTable, bySoonest, dayBadge, Log, Schedule } from '../../compone
 import { Ring } from '../../components/charts.jsx'
 import { Card, Empty, Field, Mark, Page, Select, Stat, Status, Tag } from '../../components/ui.jsx'
 import { HoursLog } from '../association/pages.jsx'
+import { FeedbackNudge } from '../../components/Feedback.jsx'
 
 const own = (s, m) => s.activities.filter((a) => a.mosqueId === m.id)
 
@@ -18,6 +19,7 @@ export function Dashboard() {
   const next = acts.filter((a) => ['approved', 'pending', 'available'].includes(statusOf(a))).sort(bySoonest), todo = acts.filter((a) => statusOf(a) === 'awaiting_doc')
   return (
     <Page title={me.name} desc={`${GOVS[me.gov].label}. الإمام: ${me.imam}.`} actions={<Link className="btn" to="/imam/needs"><MessageSquarePlus size={17} />أبلغ عن احتياج</Link>}>
+      <FeedbackNudge role="imam" me={me} />
       {todo.map((a) => <div className="note warn" key={a.id}><Camera size={18} /><span>انتهى موعد «{a.title}». هل نُفذ؟</span><button className="btn sm" onClick={() => open(a.id)}>تأكيد التنفيذ</button></div>)}
       <div className="cols-1-2">
         <Card title="مؤشر المسجد" action={<Tag tone={l.tone}>{l.label}</Tag>}><div className="center"><Ring value={st.pct} size={160} label="من المستهدف" /><p>نُفذ {st.done} من {me.target} خلال آخر {WINDOW_DAYS} يومًا</p></div></Card>

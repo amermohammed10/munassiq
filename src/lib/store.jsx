@@ -126,6 +126,15 @@ export function StoreProvider({ children }) {
           log: [entry('publish', `رفعت الجمعية جدولًا فيه ${acts.length} منشطًا: ${fixed} معتمدة و${acts.length - fixed} فرص متاحة`, ['association', ...new Set(acts.map((a) => `imam:${a.mosqueId}`)), ...new Set(acts.filter((a) => a.preacherId).map((a) => `preacher:${a.preacherId}`))]), ...s.log],
         }
       }),
+      /** قياس الرضا بعد المنشط: يصل إلى الجمعية والمستشار الذكي */
+      rate: (id, role, f) => run((s) => {
+        const a = byId(s.activities, id)
+        const who = role === 'imam' ? 'إمام المسجد' : byId(s.preachers, a.preacherId).name
+        return {
+          activities: patch(s.activities, id, { feedback: { ...a.feedback, [role]: { ...f, at: Date.now() } } }),
+          log: [entry('rate', `قيّم ${who} ${desc(s, a)}: ${f.score} من 5`, ['association']), ...s.log],
+        }
+      }),
       addNeed: (n) => run((s) => ({
         needs: [{ ...n, id: uid('n'), status: 'new', activityId: null, at: Date.now() }, ...s.needs],
         log: [entry('need', `أبلغ إمام ${byId(s.mosques, n.mosqueId).name} عن احتياج: ${TYPES[n.type].label} في ${TOPICS[n.topic]}`, ['association']), ...s.log],

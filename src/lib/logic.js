@@ -1,5 +1,5 @@
 // حسابات التغطية والساعات، وقواعد المستشار الذكي (محاكاة بقواعد ثابتة، بلا اتصال بأي نموذج)
-import { GOVS, IMAM_HOURS, SETTINGS, SLOTS, TOPICS, TYPES, WINDOW_DAYS } from '../data/config.js'
+import { FEEDBACK, FEEDBACK_REC, GOVS, IMAM_HOURS, SETTINGS, SLOTS, TOPICS, TYPES, WINDOW_DAYS } from '../data/config.js'
 import { TITLES } from '../data/titles.js'
 import { addDays, count, diffDays, fmtMonth, fromDay, today, toDay, W, weekday } from './dates.js'
 
@@ -101,18 +101,51 @@ export function distanceKm(a, b) {
 export const hasConflict = (s, pid, day, slot, exceptId) =>
   s.activities.some((a) => a.preacherId === pid && a.id !== exceptId && a.day === day && a.slot === slot && ['approved', 'pending'].includes(a.status))
 
+/* ---------- قياس الرضا ---------- */
+const avg = (l) => (l.length ? Math.round((l.reduce((t, x) => t + x, 0) / l.length) * 10) / 10 : null)
+const rateCache = new WeakMap()
+/** متوسط تقييم الأئمة لكل داعية، محسوب مرة واحدة لكل نسخة من المناشط */
+export function imamRatings(s) {
+  if (!rateCache.has(s.activities)) {
+    const by = {}
+    s.activities.forEach((a) => { const f = a.feedback?.imam; if (a.status === 'done' && f && a.preacherId) (by[a.preacherId] ||= []).push(f.score) })
+    rateCache.set(s.activities, Object.fromEntries(Object.entries(by).map(([k, l]) => [k, { avg: avg(l), n: l.length }])))
+  }
+  return rateCache.get(s.activities)
+}
+
+/** نتائج قياس الرضا: المتوسطات ونسبة تحقق كل بند، وما يوصي به المستشار */
+export function satisfaction(s) {
+  const done = s.activities.filter((a) => a.status === 'done')
+  const pack = (role, list = done) => {
+    const fs = list.map((a) => a.feedback?.[role]).filter(Boolean)
+    return {
+      n: fs.length, avg: avg(fs.map((f) => f.score)), again: pct(fs.filter((f) => f.again).length, fs.length),
+      tags: Object.entries(FEEDBACK[role].tags).map(([key, label]) => ({ key, label, pct: pct(fs.filter((f) => f.tags.includes(key)).length, fs.length) })),
+    }
+  }
+  const imam = pack('imam'), preacher = pack('preacher')
+  const remote = pack('preacher', done.filter((a) => byId(s.mosques, a.mosqueId).setting !== 'center'))
+  const insights = []
+  const ann = remote.tags.find((t) => t.key === 'announced'), annAll = preacher.tags.find((t) => t.key === 'announced')
+  if (remote.n && ann.pct < 70) insights.push({ text: `في القرى والأحياء الطرفية: أفاد الدعاة أن الإعلان وصل إلى الجماعة في ${ann.pct}% فقط من المناشط، مقابل ${annAll.pct}% عمومًا.`, rec: FEEDBACK_REC.announced })
+  ;[...imam.tags, ...preacher.tags].filter((t) => t.pct < 70 && t.key !== 'announced').forEach((t) => insights.push({ text: `«${t.label}» تحقق في ${t.pct}% من التقييمات.`, rec: FEEDBACK_REC[t.key] }))
+  return { imam, preacher, insights, pending: done.filter((a) => !a.feedback?.imam || !a.feedback?.preacher).length }
+}
+
 export function matchPreachers(s, { mosqueId, topic, type, day, slot, id }) {
-  const m = byId(s.mosques, mosqueId)
+  const m = byId(s.mosques, mosqueId), rates = imamRatings(s)
   return s.preachers.map((p) => {
     const km = distanceKm(p.gov, m.gov)
     const record = s.activities.filter((a) => a.preacherId === p.id && a.status === 'done').length
     const dayOk = !day || p.days.includes(weekday(day)), slotOk = p.slots.includes(slot)
     const parts = [
-      { label: 'التخصص', max: 35, points: p.topics.includes(topic) ? 35 : 0, why: p.topics.includes(topic) ? TOPICS[topic] : 'الموضوع خارج تخصصه' },
+      { label: 'التخصص', max: 30, points: p.topics.includes(topic) ? 30 : 0, why: p.topics.includes(topic) ? TOPICS[topic] : 'الموضوع خارج تخصصه' },
       { label: 'الوقت المتاح', max: 20, points: (dayOk ? 10 : 0) + (slotOk ? 10 : 0), why: dayOk && slotOk ? `متاح ${SLOTS[slot].label}` : !dayOk ? 'اليوم خارج أيامه المتاحة' : 'الوقت خارج أوقاته' },
       { label: 'القرب', max: 20, points: Math.round(20 * (1 - Math.min(km, 150) / 150)), why: km < 8 ? 'في المدينة نفسها' : `نحو ${km} كم مباشرة` },
-      { label: 'نوع المنشط', max: 15, points: p.types.includes(type) ? 15 : 0, why: p.types.includes(type) ? `يقدم: ${TYPES[type].label}` : `لا يقدم: ${TYPES[type].label}` },
+      { label: 'نوع المنشط', max: 10, points: p.types.includes(type) ? 10 : 0, why: p.types.includes(type) ? `يقدم: ${TYPES[type].label}` : `لا يقدم: ${TYPES[type].label}` },
       { label: 'سجل التنفيذ', max: 10, points: Math.min(10, record), why: count(record, W.activity) },
+      { label: 'رضا الأئمة', max: 10, points: rates[p.id] ? Math.round(((rates[p.id].avg - 1) / 4) * 10) : 5, why: rates[p.id] ? `متوسط تقييم الأئمة ${rates[p.id].avg} من 5` : 'لا تقييمات بعد' },
     ]
     const blocked = p.permit !== 'valid' ? (p.permit === 'expired' ? 'التصريح منتهٍ' : 'التصريح قيد التجديد') : day && hasConflict(s, p.id, day, slot, id) ? 'لديه موعد في الوقت نفسه' : null
     return { p, parts, blocked, score: parts.reduce((t, x) => t + x.points, 0) }
@@ -162,6 +195,8 @@ export function buildReport(s) {
   })
   if (k.toDocument) rec.push('تذكير الأئمة بتأكيد تنفيذ المناشط المتأخرة حتى تُحتسب الساعات.')
   if (badPermit.length) rec.push(`متابعة تجديد تصريح: ${badPermit.map((p) => p.name).join('، ')}.`)
+  const sat = satisfaction(s)
+  sat.insights.slice(0, 2).forEach((x) => { ch.push(x.text); rec.push(x.rec) })
   return {
     from: addDays(today(), -WINDOW_DAYS + 1), to: today(), k, least: rank.slice(0, 5), challenges: ch, recommendations: rec,
     text: `نُفذ خلال الفترة ${count(k.done, W.activity)} في ${count(k.reached, W.mosque)} من أصل ${k.mosques}، فبلغت نسبة المساجد المخدومة ${k.coverage}%. وعدد المساجد التي بلغت مستهدفها الشهري ${k.onTarget}، وقدم الدعاة ${count(k.hours.preachers.recent, W.hour)} تطوعية معتمدة، واحتُسب للأئمة ${count(k.hours.imams.recent, W.hour)}.`,

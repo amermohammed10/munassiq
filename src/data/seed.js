@@ -4,7 +4,7 @@ import { PREACHERS } from './preachers.js'
 import { DEFAULT_WEIGHTS } from './config.js'
 import { addDays, nextWeekday, today } from '../lib/dates.js'
 
-export const VERSION = 2
+export const VERSION = 3
 
 // [المسجد، الداعية، النوع، الموضوع، العنوان، منذ كم يوم، الوقت، الحضور]
 const RECENT = [
@@ -117,6 +117,29 @@ export function buildSeed() {
     { id: 'l5', kind: 'approve', text: 'اعتمدت الجمعية كلمة الشيخ محمد الشهري في مسجد الرحمة', at: ts(3.5), to: ['association', 'preacher:p2', 'imam:m7'] },
     { id: 'l6', kind: 'approve', text: 'اعتمدت الجمعية درس الشيخ خالد العسيري في مسجد التقوى', at: ts(3.8), to: ['association', 'preacher:p4', 'imam:m2'] },
   ]
+
+  // قياس الرضا: أكثر المناشط المنفذة مقيّمة، ونترك بعضها بانتظار تقييم الداعية (p4) وإمام مسجد الهدى (m6) للعرض
+  const setting = Object.fromEntries(MOSQUES.map((m) => [m.id, m.setting]))
+  const BASE = { p1: 5, p2: 4, p3: 5, p4: 5, p5: 4, p6: 4, p7: 4, p8: 4 }
+  const IMAM_TAGS = ['topic', 'time', 'engage', 'length'], PRE_TAGS = ['informed', 'announced', 'fit', 'easy']
+  let j = 0
+  for (const a of acts) {
+    if (a.status !== 'done' && a.status !== 'awaiting_review') continue
+    j++
+    const remote = setting[a.mosqueId] !== 'center', recent = a.day >= addDays(now, -30), fb = {}
+    const leaveImam = a.mosqueId === 'm6' || (recent && j % 7 === 3)
+    const leavePre = (a.preacherId === 'p4' && recent && j % 2 === 1) || (a.mosqueId === 'm6') || (recent && j % 5 === 2)
+    if (!leaveImam) {
+      const score = Math.max(3, BASE[a.preacherId] - (j % 5 === 0 ? 1 : 0))
+      fb.imam = { score, tags: IMAM_TAGS.filter((t, i) => (j + i) % 6 !== 0 && !(t === 'length' && j % 3 === 0)), again: score >= 4, note: '', at: a.doc.at + 36e5 }
+    }
+    if (!leavePre) {
+      // في القرى والأحياء الطرفية: الإعلان لا يصل غالبًا، وهذا ما يكشفه المستشار
+      const tags = PRE_TAGS.filter((t) => !(remote && t === 'announced' && j % 3 !== 0) && !(remote && t === 'informed' && j % 4 === 0) && !(t === 'easy' && j % 6 === 1))
+      fb.preacher = { score: remote ? [4, 3, 4][j % 3] : [5, 4, 5][j % 3], tags, again: true, note: '', at: a.doc.at + 72e5 }
+    }
+    if (fb.imam || fb.preacher) a.feedback = fb
+  }
 
   return {
     version: VERSION,

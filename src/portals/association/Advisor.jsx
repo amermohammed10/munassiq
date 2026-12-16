@@ -1,14 +1,15 @@
 // المستشار الذكي والتقارير: محاكاة بقواعد ثابتة معلنة، والقرار للجمعية
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ClipboardList, Copy, Lightbulb, Megaphone, Printer, Radar, RotateCcw, ShieldAlert, SlidersHorizontal, Sparkles, UserSearch } from 'lucide-react'
+import { ClipboardList, Copy, Lightbulb, Megaphone, Printer, Radar, RotateCcw, ShieldAlert, SlidersHorizontal, Smile, Sparkles, UserSearch } from 'lucide-react'
 import { AUDIENCES, DEFAULT_WEIGHTS, GOVS, SLOTS, TOPICS, TYPES } from '../../data/config.js'
 import { count, fmtFull, fmtLong, W } from '../../lib/dates.js'
-import { buildReport, byId, coverageLevel, matchPreachers, monthly, pct, ranking, suggestPlan, suggestTitles, summary, typeMix, WEIGHT_LABELS } from '../../lib/logic.js'
+import { buildReport, byId, coverageLevel, matchPreachers, monthly, pct, ranking, satisfaction, suggestPlan, suggestTitles, summary, typeMix, WEIGHT_LABELS } from '../../lib/logic.js'
 import { useStore } from '../../lib/store.jsx'
 import { copyText, Parts } from '../../components/ActivityDialog.jsx'
 import { Columns, Split } from '../../components/charts.jsx'
-import { Card, Empty, Field, Modal, Page, Select, Tabs, Tag } from '../../components/ui.jsx'
+import { Card, Empty, Field, Meter, Modal, Page, Select, Tabs, Tag } from '../../components/ui.jsx'
+import { Stars } from '../../components/Feedback.jsx'
 import { OppForm } from './pages.jsx'
 
 /** خطوات تحليل قصيرة تُظهر ما الذي تُراجعه القواعد فعلًا */
@@ -19,8 +20,9 @@ function Scan({ steps, onDone }) {
 }
 
 export default function Advisor() {
-  const { s } = useStore(), [tab, setTab] = useState('need'), [ready, setReady] = useState(() => sessionStorage.getItem('scan') === '1'), [how, setHow] = useState(false)
+  const { s } = useStore(), [params, setParams] = useSearchParams(), tab = params.get('tab') || 'need', [ready, setReady] = useState(() => sessionStorage.getItem('scan') === '1'), [how, setHow] = useState(false)
   const done = () => { sessionStorage.setItem('scan', '1'); setReady(true) }
+  const setTab = (t) => setParams((p) => { p.set('tab', t); return p }, { replace: true })
   return (
     <Page title="المستشار الذكي" desc="يرتب المساجد حسب حاجتها ويوضح السبب، والقرار للجمعية." actions={<button className="btn ghost" onClick={() => setHow(true)}><Lightbulb size={17} />كيف يعمل؟</button>}>
       {!ready ? <Scan onDone={done} steps={[`قراءة سجل ${count(s.activities.length, W.activity)}`, `حساب التغطية في ${count(s.mosques.length, W.mosque)}`, 'مراجعة التصاريح والمواعيد', 'ترتيب الأولويات']} /> : <>
@@ -45,6 +47,7 @@ function Need({ go }) {
           <button className="btn light" disabled={!on.length} onClick={() => { st.publish(on); st.toast(`نُشرت ${count(on.length, W.opp)} وأصبحت ظاهرة للدعاة`) }}><Megaphone size={17} />نشر {count(on.length, W.opp)}</button></header>
         <ul>{plan.map((p) => { const m = byId(s.mosques, p.mosqueId), sel = !off.includes(p.mosqueId); return <li key={p.mosqueId}><label><input type="checkbox" checked={sel} onChange={() => setOff(sel ? [...off, p.mosqueId] : off.filter((x) => x !== p.mosqueId))} /><span><b>{m.name}</b><small>{GOVS[m.gov].label}، أولوية {p.priority}</small></span></label><span><b>{p.title}</b><small>{TYPES[p.type].label} في {TOPICS[p.topic]}{p.needId && '، من بلاغ الإمام'}</small></span><span><b>{byId(s.preachers, p.suggestedPreacherId)?.name}</b><small>ملاءمة {p.match} من 100</small></span><span><b>{fmtLong(p.day)}</b><small>{SLOTS[p.slot].label}</small></span></li> })}</ul>
       </section>}
+      <Satisfaction />
       <div className="cols-2-1 flip">
         <Card title="ترتيب المساجد حسب الأولوية" action={<button className="btn ghost sm" aria-expanded={tune} onClick={() => setTune(!tune)}><SlidersHorizontal size={15} />تعديل الأوزان</button>}>
           {tune && <div className="tune">{Object.entries(WEIGHT_LABELS).map(([key, l]) => <label key={key}><span>{l}<b>{s.weights[key]}</b></span><input type="range" min="0" max="60" step="5" value={s.weights[key]} onChange={(e) => st.setWeights({ ...s.weights, [key]: +e.target.value })} /></label>)}<button className="link" onClick={() => st.setWeights({ ...DEFAULT_WEIGHTS })}><RotateCcw size={14} />استعادة الأوزان الافتراضية</button></div>}
@@ -57,6 +60,24 @@ function Need({ go }) {
         </Card>
       </div>
     </>
+  )
+}
+
+/** نتائج قياس الرضا بعد المناشط: تدخل في ترشيح الدعاة، وتتحول ملاحظاتها إلى توصيات */
+function Satisfaction() {
+  const { s } = useStore(), r = satisfaction(s)
+  if (!r.imam.n && !r.preacher.n) return null
+  const side = (title, x) => (
+    <section><header><b>{title}</b>{x.avg !== null && <span className="sat-avg"><strong>{x.avg}</strong>من 5<Stars value={Math.round(x.avg)} size={15} /></span>}</header>
+      <ul className="sat-tags">{x.tags.map((t) => <li key={t.key}><span>{t.label}</span><Meter value={t.pct} tone={t.pct < 70 ? 'warn' : ''} /><b>{t.pct}%</b></li>)}</ul>
+      <small>من {x.n} تقييمًا، ويودّ التكرار {x.again}%</small></section>
+  )
+  return (
+    <Card title="ما يقوله الأئمة والدعاة بعد المناشط" className="sat" action={<Tag tone="copper"><Smile size={14} />من قياس الرضا</Tag>}>
+      <div className="sat-cols">{side('رضا الأئمة عن المناشط', r.imam)}{side('رضا الدعاة عن التجربة', r.preacher)}</div>
+      {r.insights.length > 0 && <div className="sat-ins"><b><Sparkles size={16} />ما يوصي به المستشار</b><ul>{r.insights.slice(0, 3).map((x) => <li key={x.text}>{x.text} <em>التوصية: {x.rec}</em></li>)}</ul></div>}
+      <p className="muted">تقييم الأئمة لكل داعية يدخل في «ترشيح الدعاة» بند «رضا الأئمة»، وملاحظات الدعاة تظهر في التقرير الشهري تحديات وتوصيات.</p>
+    </Card>
   )
 }
 

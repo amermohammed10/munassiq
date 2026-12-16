@@ -9,6 +9,7 @@ import { usePortal } from '../../components/Shell.jsx'
 import { ActivityTable, bySoonest, dayBadge, OppCard, Schedule } from '../../components/activities.jsx'
 import { ExportDialog, ProposeDialog } from '../../components/tools.jsx'
 import { HoursLog } from '../association/pages.jsx'
+import { FeedbackNudge } from '../../components/Feedback.jsx'
 import { Card, Empty, Mark, Page, Permit, Select, Stat, Status, Tag } from '../../components/ui.jsx'
 
 const scored = (s, me) => s.activities.filter((a) => a.status === 'available').map((a) => ({ a, r: matchPreachers(s, a).find((x) => x.p.id === me.id) })).sort((x, y) => y.r.score - x.r.score)
@@ -20,6 +21,7 @@ export function Dashboard() {
   return (
     <Page title={`أهلًا، ${me.name}`} desc={`${GOVS[me.gov].label}. ${me.topics.map((t) => TOPICS[t]).join('، ')}.`}>
       <PermitWarn me={me} />
+      <FeedbackNudge role="preacher" me={me} />
       <div className="stats four"><Stat icon={CalendarClock} label="مواعيد قادمة" value={next.length} /><Stat icon={Hourglass} label="طلبات معلقة" value={mine.filter((a) => a.status === 'pending').length} /><Stat icon={CalendarCheck} label="مناشط منفذة" value={mine.filter((a) => a.status === 'done').length} /><Stat icon={Award} label="ساعات مستحقة" value={h.earned} note={`و${h.expected} متوقعة`} /></div>
       <Card title="الأنسب لك الآن" action={<Link className="link" to="/preacher/opportunities">كل الفرص</Link>}>
         <div className="opp-grid">{scored(s, me).slice(0, 3).map(({ a, r }) => <OppCard key={a.id} a={a} badge={<Tag tone={a.suggestedPreacherId === me.id ? 'copper' : 'green'}>{a.suggestedPreacherId === me.id ? 'رشحك المستشار' : 'ملاءمة'} {r.score}</Tag>} />)}</div>
