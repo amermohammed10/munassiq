@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Ban, CalendarCheck, CircleCheckBig, CircleDashed, Camera, Eye, Hourglass, Inbox, X } from 'lucide-react'
+import { Ban, CalendarCheck, CircleCheckBig, CircleDashed, Camera, Eye, Hourglass, Inbox, Star, X } from 'lucide-react'
 import { PERMIT, STATUS } from '../data/config.js'
 import { statusOf } from '../lib/logic.js'
 
@@ -83,6 +83,15 @@ export const Chips = ({ value, onChange, options }) => (
 export const Toasts = ({ items }) => <div className="toasts" role="status">{items.map((t) => <div key={t.id} className={`toast ${t.tone}`}><CircleCheckBig size={17} />{t.text}</div>)}</div>
 
 /** الشاهد: صورة رفعها الإمام، أو رسم موسوم بأنه تجريبي */
+export const RATE_LABELS = ['', 'غير راضٍ', 'راضٍ قليلًا', 'مقبول', 'راضٍ', 'راضٍ جدًا']
+export const Stars = ({ value, onChange, size = 26 }) => (
+  <div className="stars" role={onChange ? 'radiogroup' : 'img'} aria-label={`${value} من 5`}>
+    {[1, 2, 3, 4, 5].map((n) => onChange
+      ? <button type="button" key={n} role="radio" aria-checked={value === n} aria-label={`${n}: ${RATE_LABELS[n]}`} className={n <= value ? 'on' : ''} onClick={() => onChange(n)}><Star size={size} /></button>
+      : <Star key={n} size={size} className={n <= value ? 'on' : ''} />)}
+  </div>
+)
+
 export const Evidence = ({ photo }) => photo && photo !== 'sample'
   ? <img className="evidence" src={photo} alt="شاهد التنفيذ الذي رفعه الإمام" />
   : (

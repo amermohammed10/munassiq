@@ -10,7 +10,7 @@ import { usePortal } from '../../components/Shell.jsx'
 import { ActivityTable, bySoonest, Log, OppCard, Schedule } from '../../components/activities.jsx'
 import { Columns, MosqueBars, Ring, Split } from '../../components/charts.jsx'
 import { ExportDialog, ImportDialog } from '../../components/tools.jsx'
-import { Card, Chips, Empty, Field, Meter, Modal, Num, Page, Permit, Select, Stat, Status, Tabs, Tag } from '../../components/ui.jsx'
+import { Card, Chips, Empty, Evidence, Field, Meter, Modal, Num, Page, Permit, Select, Stars, Stat, Status, Tabs, Tag } from '../../components/ui.jsx'
 
 export function Dashboard() {
   const { s } = useStore(), k = summary(s), top = ranking(s).slice(0, 4)
@@ -124,12 +124,24 @@ export function OppForm({ init, onClose }) {
 const blank = (s, m = ranking(s)[0].m) => ({ mosqueId: m.id, type: 'kalima', topic: m.needs[0], audience: m.audience, slot: m.slot, day: addDays(today(), 5), title: '' })
 
 export function Opportunities() {
-  const { s } = useStore(), [form, setForm] = useState(null), [up, setUp] = useState(false), [type, setType] = useState(''), [gov, setGov] = useState('')
-  const items = s.activities.filter((a) => a.status === 'available' && (!type || a.type === type) && (!gov || byId(s.mosques, a.mosqueId).gov === gov)).sort(bySoonest)
+  const { s } = useStore(), { open } = usePortal(), [form, setForm] = useState(null), [up, setUp] = useState(false), [type, setType] = useState(''), [gov, setGov] = useState(''), [tab, setTab] = useState('open'), [n, setN] = useState(12)
+  const pass = (a) => (!type || a.type === type) && (!gov || byId(s.mosques, a.mosqueId).gov === gov)
+  const items = s.activities.filter((a) => a.status === 'available' && pass(a)).sort(bySoonest)
+  const done = s.activities.filter((a) => a.status === 'done' && pass(a)).sort(bySoonest).reverse()
+  const rate = (f) => f ? <Stars value={f.score} size={13} /> : <small className="muted">لم يقيّم</small>
   return (
     <Page title="المناشط والفرص" desc="أضف منشطًا، أو ارفع جدولًا كاملًا، فتنزل فرصًا يراها الدعاة." actions={<><Link className="btn ghost" to="/association/advisor"><Sparkles size={17} />اقتراحات المستشار</Link><button className="btn ghost" onClick={() => setUp(true)}><Upload size={17} />رفع جدول</button><button className="btn" onClick={() => setForm(blank(s))}><Plus size={17} />منشط جديد</button></>}>
       <div className="toolbar"><Select value={type} onChange={setType} options={TYPES} all="كل الأنواع" aria-label="النوع" /><Select value={gov} onChange={setGov} options={GOVS} all="كل المدن" aria-label="المدينة" /></div>
-      {items.length ? <div className="opp-grid">{items.map((a) => <OppCard key={a.id} a={a} badge={a.source === 'advisor' ? <Tag tone="copper">من المستشار</Tag> : null} />)}</div> : <Empty title="لا فرص متاحة الآن" text="انشر فرصة جديدة، أو اطلب من المستشار خطة للمساجد غير المخدومة." />}
+      <Tabs value={tab} onChange={setTab} items={[['open', 'الفرص المتاحة', Megaphone, items.length], ['done', 'المنفذة', CalendarCheck, done.length]]} />
+      {tab === 'open' ? (items.length ? <div className="opp-grid">{items.map((a) => <OppCard key={a.id} a={a} badge={a.source === 'advisor' ? <Tag tone="copper">من المستشار</Tag> : null} />)}</div> : <Empty title="لا فرص متاحة الآن" text="انشر فرصة جديدة، أو اطلب من المستشار خطة للمساجد غير المخدومة." />)
+        : done.length ? <><div className="done-grid">{done.slice(0, n).map((a) => { const m = byId(s.mosques, a.mosqueId), p = byId(s.preachers, a.preacherId); return (
+          <button type="button" key={a.id} className="done-card" onClick={() => open(a.id)}>
+            <Evidence photo={a.doc?.photo} />
+            <span className="done-body"><b>{a.title}</b><small>{TYPES[a.type].label}، {m.name}. {p?.name}</small><small>{fmtShort(a.day)}، الحضور {a.doc?.attendance ?? '-'}</small>
+              <span className="done-rates"><span>الإمام {rate(a.feedback?.imam)}</span><span>الداعية {rate(a.feedback?.preacher)}</span></span></span>
+          </button>) })}</div>
+          {done.length > n && <button className="btn ghost more" onClick={() => setN(n + 12)}>عرض المزيد</button>}</>
+          : <Empty title="لا مناشط منفذة" text="تظهر هنا بعد أن يؤكد الإمام التنفيذ." />}
       <OppForm init={form} onClose={() => setForm(null)} />
       <ImportDialog open={up} onClose={() => setUp(false)} />
     </Page>

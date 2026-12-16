@@ -1,11 +1,11 @@
 // نافذة المنشط: تعرض حالته وتفاصيله، وتتغير أزرارها حسب الدور
 import { useRef, useState } from 'react'
 import { Check, CheckCheck, Copy, ImagePlus, Send, ShieldAlert, ShieldCheck } from 'lucide-react'
-import { AUDIENCES, GOVS, IMAM_HOURS, SLOTS, STATUS, TOPICS, TYPES } from '../data/config.js'
+import { AUDIENCES, FEEDBACK, GOVS, IMAM_HOURS, SLOTS, STATUS, TOPICS, TYPES } from '../data/config.js'
 import { fmtLong, count, W } from '../lib/dates.js'
 import { byId, hasConflict, matchPreachers, statusOf } from '../lib/logic.js'
 import { useStore } from '../lib/store.jsx'
-import { Evidence, Field, Modal, Permit, Select, Status } from './ui.jsx'
+import { Evidence, Field, Modal, Permit, RATE_LABELS, Select, Stars, Status } from './ui.jsx'
 
 export const OUTCOMES = { full: 'نُفذ كاملًا', partial: 'نُفذ جزئيًا', none: 'لم يُنفذ' }
 const FLOW = ['available', 'pending', 'approved', 'done']
@@ -44,6 +44,7 @@ function Body({ a, role, st, onClose }) {
       {at >= 0 ? <ol className="flow">{FLOW.map((k, i) => <li key={k} className={i < at || status === 'done' ? 'past' : i === at ? 'now' : ''}><i>{(i < at || status === 'done') && <Check size={11} />}</i>{k === 'approved' && status === 'awaiting_doc' ? STATUS.awaiting_doc.label : STATUS[k].label}</li>)}</ol> : <p><Status a={a} /></p>}
       <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       {a.doc && <div className="docbox"><Evidence photo={a.doc.photo} /><div><b>{OUTCOMES[a.doc.outcome]}</b><span>الحضور التقريبي: {a.doc.attendance}</span>{a.doc.note && <p>{a.doc.note}</p>}</div></div>}
+      {a.status === 'done' && <Rated a={a} />}
       {role === 'association' && <Association {...{ a, p, status, st, onClose }} />}
       {role === 'preacher' && <Preacher {...{ a, status, st, onClose }} />}
       {role === 'imam' && s.persona.mosqueId === a.mosqueId && <Imam {...{ a, p, m, status, st, toast }} />}
@@ -117,3 +118,16 @@ function Imam({ a, p, m, status, st, toast }) {
 export const Parts = ({ parts }) => (
   <ul className="parts">{parts.map((x) => <li key={x.label}><span>{x.label}</span><span className="part-bar"><i style={{ width: `${x.max ? (x.points / x.max) * 100 : 0}%` }} /></span><b>{x.points}<small>/{x.max}</small></b><em>{x.why}</em></li>)}</ul>
 )
+
+/** قياس الرضا لمنشط منفذ: ما قاله الإمام والداعية، مرجعًا للجمعية */
+export function Rated({ a }) {
+  return (
+    <div className="rated-box">{['imam', 'preacher'].map((role) => { const f = a.feedback?.[role]; return (
+      <section key={role}><b>{role === 'imam' ? 'تقييم الإمام' : 'تقييم الداعية'}</b>
+        {f ? <><span className="row"><Stars value={f.score} size={15} /><small>{RATE_LABELS[f.score]}</small></span>
+          {f.tags.length > 0 && <ul>{f.tags.map((t) => <li key={t}>{FEEDBACK[role].tags[t]}</li>)}</ul>}
+          <small>{f.again ? (role === 'imam' ? 'يودّ تكرار المنشط مع الداعية' : 'يودّ العودة إلى المسجد') : (role === 'imam' ? 'لا يودّ التكرار' : 'لا يودّ العودة')}</small>
+          {f.note && <p>«{f.note}»</p>}</> : <small className="muted">لم يقيّم بعد</small>}
+      </section>) })}</div>
+  )
+}
