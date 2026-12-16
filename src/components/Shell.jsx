@@ -113,21 +113,13 @@ function Tour() {
     return () => removeEventListener('keydown', key)
   }, [open, at])
   if (!open) return <button type="button" className="guide-fab" onClick={() => toggle(true)}><Play size={16} />مسار العرض</button>
-  const label = (t) => t.sub || t.title
   return (
-    <section className="guide tour" aria-label="مسار العرض">
-      <header><b>مسار العرض</b><small>{Math.max(0, TOUR[at]?.n || 0)} من {GROUPS.length}</small><button type="button" className="icon-btn" aria-label="إخفاء مسار العرض" onClick={() => toggle(false)}><X size={16} /></button></header>
-      <ol>{GROUPS.map((g) => { const past = g.steps.every((i) => i < at), now = g.steps.includes(at); return (
-        <li key={g.n} className={past ? 'past' : now ? 'now' : ''}><i>{past ? <Check size={12} /> : g.n}</i><div>
-          <button type="button" className="tour-go" onClick={() => jump(g.steps[0])}><b>{g.title}</b><small>{g.who}</small></button>
-          {g.steps.length > 1 && <span className="tour-subs">{g.steps.map((i) => <button type="button" key={i} aria-current={i === at} className={i < at ? 'done' : ''} onClick={() => jump(i)}>{TOUR[i].sub}</button>)}</span>}
-        </div></li>) })}</ol>
-      {cur && <p className="tour-say">{cur.text}</p>}
-      <div className="tour-nav">
-        <button type="button" className="btn ghost sm" disabled={at <= 0} onClick={() => jump(at - 1)} aria-label="المحطة السابقة"><ChevronRight size={16} />السابق</button>
-        {next ? <button type="button" className="btn sm" onClick={() => jump(at + 1)}>{at < 0 ? 'ابدأ الجولة' : `التالي: ${label(next)}`}<ChevronLeft size={16} /></button>
-          : <button type="button" className="btn sm" onClick={() => { sessionStorage.setItem('tour-at', -1); setAt(-1); toggle(false) }}><Check size={16} />انتهت الجولة</button>}
-      </div>
+    <section className="tour-bar" aria-label="مسار العرض">
+      <button type="button" className="icon-btn" disabled={at <= 0} onClick={() => jump(at - 1)} aria-label="المحطة السابقة"><ChevronRight size={18} /></button>
+      <span className="tour-now">{cur ? <><b>{cur.n}/{GROUPS.length}</b>{GROUPS[cur.n - 1].title}{cur.sub && cur.title !== cur.sub ? `: ${cur.sub}` : ''}</> : 'مسار العرض'}</span>
+      {next ? <button type="button" className="btn sm" onClick={() => jump(at + 1)}>{at < 0 ? 'ابدأ' : 'التالي'}<ChevronLeft size={16} /></button>
+        : <button type="button" className="btn sm" onClick={() => { sessionStorage.setItem('tour-at', -1); setAt(-1); toggle(false) }}><Check size={16} />انتهى</button>}
+      <button type="button" className="icon-btn" aria-label="إخفاء مسار العرض" onClick={() => toggle(false)}><X size={16} /></button>
     </section>
   )
 }
